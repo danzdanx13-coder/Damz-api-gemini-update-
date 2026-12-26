@@ -3,7 +3,7 @@
 <head>
 <meta charset="UTF-8"/>
 <meta name="viewport" content="width=device-width,initial-scale=1.0"/>
-<title>Damz AI</title>
+<title>Glofira AI</title>
 <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600&family=Söhne:wght@400;500&display=swap" rel="stylesheet"/>
 <style>
 *{box-sizing:border-box;margin:0;padding:0}
@@ -213,9 +213,53 @@ body{font-family:'Inter',sans-serif;background:var(--bg);color:var(--text);min-h
   .suggestions-grid{grid-template-columns:1fr}
   .input-wrap{padding:12px 16px 20px}
 }
+
+[data-av]{width:100%;height:100%;object-fit:cover;display:block;border-radius:inherit}
+.msg-avatar img,.user-av img{width:100%;height:100%;object-fit:cover;border-radius:50%;display:block}
+.side-backdrop{display:none}
+.side-backdrop.show{display:block;position:fixed;inset:0;background:rgba(0,0,0,0.5);z-index:99}
+.panel-btns{display:flex;gap:6px}
+.preview-overlay{position:fixed;inset:0;z-index:600;background:var(--bg);display:flex;flex-direction:column}
+.preview-overlay.hidden{display:none!important}
+.preview-bar{display:flex;align-items:center;justify-content:space-between;padding:12px 16px;border-bottom:1px solid var(--border);font-size:14px;font-weight:500;color:var(--text)}
+.preview-frame{flex:1;width:100%;border:none;background:#fff}
+
+.key-row{display:flex;gap:6px;align-items:center;padding:0 0 12px}
+.key-input{flex:1;min-width:0;background:var(--input-bg);border:1px solid var(--input-border);border-radius:8px;padding:8px 10px;color:var(--text);font-size:13px;font-family:'Inter',sans-serif;outline:none}
+.key-input:focus{border-color:var(--accent)}
+
+.auth-overlay{position:fixed;inset:0;z-index:800;background:var(--bg);display:flex;align-items:center;justify-content:center;padding:20px}
+.auth-overlay.hidden{display:none!important}
+.auth-card{width:100%;max-width:360px;display:flex;flex-direction:column;gap:12px}
+.auth-logo{margin:0 auto 4px}
+.auth-title{font-size:24px;font-weight:600;color:var(--text);text-align:center;margin-bottom:8px}
+.auth-tabs{display:flex;gap:6px;background:var(--input-bg);border:1px solid var(--border);border-radius:10px;padding:4px}
+.auth-tab{flex:1;background:none;border:none;padding:8px;border-radius:7px;color:var(--text2);font-family:'Inter',sans-serif;font-size:14px;cursor:pointer}
+.auth-tab.on{background:var(--hover);color:var(--text);font-weight:500}
+.auth-input{background:var(--input-bg);border:1px solid var(--input-border);border-radius:10px;padding:12px;color:var(--text);font-size:15px;font-family:'Inter',sans-serif;outline:none}
+.auth-input:focus{border-color:var(--accent)}
+.auth-error{font-size:13px;color:#F87171;min-height:18px;text-align:center}
+.auth-submit{background:var(--accent);border:none;border-radius:10px;padding:12px;color:#fff;font-size:15px;font-weight:600;font-family:'Inter',sans-serif;cursor:pointer}
+.auth-submit:disabled{opacity:.6}
 </style>
 </head>
 <body>
+
+<!-- LOGIN / DAFTAR -->
+<div class="auth-overlay hidden" id="authOverlay">
+  <div class="auth-card">
+    <div class="welcome-logo auth-logo"><img data-av alt=""/></div>
+    <div class="auth-title">Glofira AI</div>
+    <div class="auth-tabs">
+      <button class="auth-tab on" id="authTabLogin" onclick="setAuthMode('login')">Masuk</button>
+      <button class="auth-tab" id="authTabReg" onclick="setAuthMode('register')">Daftar</button>
+    </div>
+    <input class="auth-input" id="authUser" placeholder="Username" autocomplete="username" autocapitalize="none" onkeydown="if(event.key==='Enter')submitAuth()"/>
+    <input class="auth-input" id="authPass" type="password" placeholder="Password (minimal 6 karakter)" autocomplete="current-password" onkeydown="if(event.key==='Enter')submitAuth()"/>
+    <div class="auth-error" id="authError"></div>
+    <button class="auth-submit" id="authSubmit" onclick="submitAuth()">Masuk</button>
+  </div>
+</div>
 
 <!-- VOICE MODAL -->
 <div class="voice-overlay hidden" id="voiceOverlay">
@@ -225,7 +269,7 @@ body{font-family:'Inter',sans-serif;background:var(--bg);color:var(--text);min-h
       <div class="voice-blob" id="voiceBlob"></div>
       <div class="voice-mic">🎤</div>
     </div>
-    <div class="voice-title">Kirim pesan ke Damz AI<br/>dengan suara kamu.</div>
+    <div class="voice-title">Kirim pesan ke Glofira AI<br/>dengan suara kamu.</div>
     <div class="voice-features">
       <div class="voice-feat"><span>🌐</span> Pilih bahasa untuk berbicara</div>
       <div class="voice-feat"><span>⏱️</span> Berbicara hingga 10 menit</div>
@@ -248,12 +292,14 @@ body{font-family:'Inter',sans-serif;background:var(--bg);color:var(--text);min-h
   </div>
 </div>
 
+<div class="side-backdrop" id="sideBackdrop" onclick="closeMobileSidebar()"></div>
+
 <!-- SIDEBAR -->
 <div class="sidebar" id="sidebar">
   <div class="sidebar-top">
     <div class="sidebar-logo">
-      <div class="logo-icon">⚡</div>
-      Damz AI
+      <div class="logo-icon"><img data-av alt=""/></div>
+      Glofira AI
     </div>
   </div>
   <button class="new-chat-btn" onclick="newChat()">
@@ -265,8 +311,8 @@ body{font-family:'Inter',sans-serif;background:var(--bg);color:var(--text);min-h
     <div class="user-info" onclick="openSettings()">
       <div class="user-av">👤</div>
       <div>
-        <div class="user-name">Pengguna</div>
-        <div class="user-plan">Damz AI Free</div>
+        <div class="user-name" id="userName">Pengguna</div>
+        <div class="user-plan">Glofira AI Free</div>
       </div>
     </div>
   </div>
@@ -277,6 +323,17 @@ body{font-family:'Inter',sans-serif;background:var(--bg);color:var(--text);min-h
   <div class="panel">
     <div class="panel-handle"></div>
     <div class="panel-title">⚙️ Pengaturan</div>
+    <div class="panel-item">
+      <div>
+        <div class="panel-label">Foto Profil</div>
+        <div class="panel-sub">Tampil di sidebar dan di pesanmu</div>
+      </div>
+      <div class="panel-btns">
+        <button class="panel-btn" onclick="document.getElementById('userPicInput').click()">Pilih</button>
+        <button class="panel-btn" onclick="removeUserPic()" style="color:#F87171;border-color:rgba(239,68,68,0.3)">Hapus</button>
+      </div>
+    </div>
+    <input type="file" id="userPicInput" accept="image/*" style="display:none" onchange="handleUserPic(event)"/>
     <div class="panel-item">
       <div>
         <div class="panel-label">Mode Terang</div>
@@ -298,15 +355,26 @@ body{font-family:'Inter',sans-serif;background:var(--bg);color:var(--text);min-h
       </div>
       <button class="panel-btn" onclick="exportChat()">Export</button>
     </div>
+    <div class="panel-item">
+      <div>
+        <div class="panel-label">Keluar</div>
+        <div class="panel-sub">Masuk lagi dengan username dan password</div>
+      </div>
+      <button class="panel-btn" onclick="logout()" style="color:#F87171;border-color:rgba(239,68,68,0.3)">Keluar</button>
+    </div>
     <button class="panel-close" onclick="closePanel()">Tutup</button>
   </div>
 </div>
 
+<div class="preview-overlay hidden" id="previewOverlay">
+  <div class="preview-bar"><span>👁️ Preview</span><button class="panel-btn" onclick="closePreview()">✕ Tutup</button></div>
+  <iframe id="previewFrame" class="preview-frame" sandbox="allow-scripts allow-forms allow-modals" title="Preview"></iframe>
+</div>
 <!-- MAIN -->
 <div class="main">
   <div class="topbar">
     <button class="menu-btn" onclick="toggleSidebar()">☰</button>
-    <button class="model-selector">⚡ Damz AI ▾</button>
+    <button class="model-selector">⚡ Glofira AI ▾</button>
     <div class="topbar-right">
       <button class="tb-btn" onclick="openSettings()" title="Pengaturan">⚙️</button>
     </div>
@@ -315,7 +383,7 @@ body{font-family:'Inter',sans-serif;background:var(--bg);color:var(--text);min-h
   <div class="chat-area" id="chatArea">
     <div class="chat-inner" id="chatInner">
       <div class="welcome" id="welcome">
-        <div class="welcome-logo">⚡</div>
+        <div class="welcome-logo"><img data-av alt=""/></div>
         <div>
           <div class="welcome-title">Halo, ada yang bisa dibantu?</div>
           <div class="welcome-sub">Tanyakan apa saja — saya siap membantu kamu.</div>
@@ -352,12 +420,11 @@ body{font-family:'Inter',sans-serif;background:var(--bg);color:var(--text);min-h
       </div>
       <div class="input-box">
         <div class="input-top">
-          <textarea id="inp" rows="1" placeholder="Tanya Damz AI..." onkeydown="handleKey(event)" oninput="resize(this)"></textarea>
+          <textarea id="inp" rows="1" placeholder="Tanya Glofira AI..." onkeydown="handleKey(event)" oninput="resize(this)"></textarea>
           <div class="input-actions">
             <button class="ia-btn" id="micBtn" onclick="openVoiceModal()" title="Voice input">🎤</button>
-            <label class="ia-btn" title="Upload foto" style="cursor:pointer">
-              📎<input type="file" id="imgInput" accept="image/*" style="display:none" onchange="handleImage(event)"/>
-            </label>
+            <button class="ia-btn" id="attachBtn" onclick="document.getElementById('imgInput').click()" title="Upload foto">📎</button>
+            <input type="file" id="imgInput" accept="image/*" style="display:none" onchange="handleImage(event)"/>
             <button class="send-btn" id="sendBtn" onclick="send()">▲</button>
           </div>
         </div>
@@ -371,6 +438,8 @@ body{font-family:'Inter',sans-serif;background:var(--bg);color:var(--text);min-h
 </div>
 
 <script>
+const AVATAR = "data:image/webp;base64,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";
+const USERPIC_KEY = "damz_userpic";
 const DAILY_LIMIT = 50;
 const STORAGE = { history:'damz_history', theme:'damz_theme', usage:'damz_usage' };
 let chatHistory = [], isLoading = false, pendingImage = null;
@@ -421,10 +490,21 @@ function toggleTheme(){
 }
 
 // ===== SIDEBAR =====
-function toggleSidebar(){document.getElementById('sidebar').classList.toggle('collapsed')}
+function toggleSidebar(){
+  const sb=document.getElementById('sidebar');
+  if(window.innerWidth<=640){
+    const open=!sb.classList.contains('mobile-open');
+    sb.classList.toggle('mobile-open',open);
+    document.getElementById('sideBackdrop').classList.toggle('show',open);
+  }else{sb.classList.toggle('collapsed')}
+}
+function closeMobileSidebar(){
+  document.getElementById('sidebar').classList.remove('mobile-open');
+  document.getElementById('sideBackdrop').classList.remove('show');
+}
 
 // ===== SETTINGS =====
-function openSettings(){document.getElementById('overlay').classList.remove('hidden')}
+function openSettings(){closeMobileSidebar();document.getElementById('overlay').classList.remove('hidden')}
 function closeOverlay(e){if(e.target===document.getElementById('overlay'))closePanel()}
 function closePanel(){document.getElementById('overlay').classList.add('hidden')}
 
@@ -441,16 +521,15 @@ function renderContent(text, container) {
     const prompt = imgMatch[1].trim();
     const cleanText = text.replace(/\[GENERATE_IMAGE:[\s\S]*?\]/g, '').trim();
     if (cleanText) { const p = document.createElement('div'); p.className = 'msg-text'; p.textContent = cleanText; container.appendChild(p); }
-    renderGeneratedImage(prompt, container);
-    return;
-  }
-  // Cek generate video
-  const vidMatch = text.match(/\[GENERATE_VIDEO:(.*?)\]/s);
-  if (vidMatch) {
-    const prompt = vidMatch[1].trim();
-    const cleanText = text.replace(/\[GENERATE_VIDEO:[\s\S]*?\]/g, '').trim();
-    if (cleanText) { const p = document.createElement('div'); p.className = 'msg-text'; p.textContent = cleanText; container.appendChild(p); }
-    renderGeneratedVideo(prompt, container);
+    const wrap = document.createElement('div'); wrap.className = 'gen-img-wrap';
+    const loading = document.createElement('div'); loading.className = 'gen-img-loading';
+    loading.innerHTML = '<div class="gen-img-spinner"></div> Membuat gambar...';
+    wrap.appendChild(loading); container.appendChild(wrap);
+    const imgUrl = `https://image.pollinations.ai/prompt/${encodeURIComponent(prompt)}?width=512&height=512&nologo=true&seed=${Date.now()}`;
+    const img = new Image();
+    img.onload = () => { loading.remove(); const i = document.createElement('img'); i.src = imgUrl; i.className = 'gen-img'; wrap.appendChild(i); scrollBot(); };
+    img.onerror = () => { loading.textContent = '❌ Gagal membuat gambar.'; };
+    img.src = imgUrl;
     return;
   }
   // Render code blocks
@@ -464,7 +543,11 @@ function renderContent(text, container) {
       const langEl = document.createElement('span'); langEl.className = 'code-lang'; langEl.textContent = lang;
       const copyBtn = document.createElement('button'); copyBtn.className = 'code-copy'; copyBtn.textContent = '📋 Salin kode';
       copyBtn.onclick = () => { navigator.clipboard.writeText(code).then(() => { copyBtn.textContent = '✓ Disalin!'; setTimeout(() => copyBtn.textContent = '📋 Salin kode', 1500); }); };
-      header.appendChild(langEl); header.appendChild(copyBtn); block.appendChild(header);
+      const isHtml = /^html?$/i.test(lang) || /<!doctype|<html|<body/i.test(code);
+      const acts = document.createElement('div'); acts.style.cssText = 'display:flex;gap:4px';
+      if (isHtml) { const pv = document.createElement('button'); pv.className = 'code-copy'; pv.textContent = '▶ Preview'; pv.onclick = () => openPreview(code); acts.appendChild(pv); }
+      acts.appendChild(copyBtn);
+      header.appendChild(langEl); header.appendChild(acts); block.appendChild(header);
       const pre = document.createElement('pre'); pre.textContent = code; block.appendChild(pre);
       container.appendChild(block);
     } else if (part.trim()) {
@@ -472,50 +555,6 @@ function renderContent(text, container) {
       container.appendChild(p);
     }
   });
-}
-
-async function renderGeneratedImage(prompt, container){
-  const wrap=document.createElement('div');wrap.className='gen-img-wrap';
-  const loading=document.createElement('div');loading.className='gen-img-loading';
-  loading.innerHTML='<div class="gen-img-spinner"></div> Membuat gambar...';
-  wrap.appendChild(loading);container.appendChild(wrap);scrollBot();
-  try{
-    const res=await fetch('/api/generate-image',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({prompt})});
-    const data=await res.json();
-    if(data.error||!data.image)throw new Error(data.error?.message||data.error||'Gagal membuat gambar');
-    loading.remove();
-    const i=document.createElement('img');i.src=data.image;i.className='gen-img';wrap.appendChild(i);
-    scrollBot();
-  }catch(e){
-    loading.innerHTML='❌ Gagal membuat gambar.';
-  }
-}
-
-async function renderGeneratedVideo(prompt, container){
-  const wrap=document.createElement('div');wrap.className='gen-img-wrap';
-  const loading=document.createElement('div');loading.className='gen-img-loading';
-  loading.innerHTML='<div class="gen-img-spinner"></div> Membuat video... (bisa 1-2 menit)';
-  wrap.appendChild(loading);container.appendChild(wrap);scrollBot();
-  try{
-    const startRes=await fetch('/api/generate-video',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({prompt})});
-    const startData=await startRes.json();
-    if(startData.error||!startData.operationName)throw new Error(startData.error?.message||startData.error||'Gagal memulai video');
-    const opName=startData.operationName;
-    const poll=async()=>{
-      try{
-        const r=await fetch('/api/video-status?name='+encodeURIComponent(opName));
-        const d=await r.json();
-        if(d.error)throw new Error(d.error?.message||d.error||'Gagal cek status video');
-        if(!d.done){setTimeout(poll,8000);return}
-        loading.remove();
-        const vid=document.createElement('video');vid.className='gen-img';vid.controls=true;vid.src='/api/video-download?uri='+encodeURIComponent(d.uri);
-        wrap.appendChild(vid);scrollBot();
-      }catch(e){loading.innerHTML='❌ Gagal membuat video.'}
-    };
-    poll();
-  }catch(e){
-    loading.innerHTML='❌ Gagal membuat video.';
-  }
 }
 
 function addMsg(role,content,imgUrl=null,doScroll=true){
@@ -531,12 +570,15 @@ function addMsg(role,content,imgUrl=null,doScroll=true){
       const img=document.createElement('img');img.src=imgUrl;bubble.appendChild(img);
       if(content){const txt=document.createElement('div');txt.style.marginTop='8px';txt.textContent=content;bubble.appendChild(txt)}
     }else{bubble.textContent=content}
-    row.appendChild(bubble);group.appendChild(row);
+    row.appendChild(bubble);
+    const up = getUserPic();
+    if (up) { const ua = document.createElement('div'); ua.className = 'msg-avatar usr-av'; const ui = document.createElement('img'); ui.src = up; ui.alt = ''; ua.appendChild(ui); row.appendChild(ua); }
+    group.appendChild(row);
   } else {
     const row=document.createElement('div');row.className='msg-row';
-    const av=document.createElement('div');av.className='msg-avatar ai-av';av.textContent='⚡';row.appendChild(av);
+    row.appendChild(makeAiAvatar());
     const body=document.createElement('div');body.className='msg-body';
-    const name=document.createElement('div');name.className='msg-name';name.textContent='Damz AI';body.appendChild(name);
+    const name=document.createElement('div');name.className='msg-name';name.textContent='Glofira AI';body.appendChild(name);
     renderContent(content, body);
     const acts=document.createElement('div');acts.className='msg-actions';
     const cb=document.createElement('button');cb.className='act-btn';cb.innerHTML='📋 Salin';
@@ -552,9 +594,9 @@ function showTyping(){
   const c=document.getElementById('chatInner');
   const group=document.createElement('div');group.className='msg-group';group.id='typing';
   const row=document.createElement('div');row.className='msg-row';
-  const av=document.createElement('div');av.className='msg-avatar ai-av';av.textContent='⚡';row.appendChild(av);
+  row.appendChild(makeAiAvatar());
   const body=document.createElement('div');body.className='msg-body';
-  const name=document.createElement('div');name.className='msg-name';name.textContent='Damz AI';body.appendChild(name);
+  const name=document.createElement('div');name.className='msg-name';name.textContent='Glofira AI';body.appendChild(name);
   const dots=document.createElement('div');dots.className='typing-dots';
   dots.innerHTML='<div class="td"></div><div class="td"></div><div class="td"></div>';
   body.appendChild(dots);row.appendChild(body);group.appendChild(row);
@@ -588,26 +630,27 @@ function loadHistory(){
 
 // ===== NEW CHAT =====
 function newChat(){
+  closeMobileSidebar();
   chatHistory=[];localStorage.removeItem(STORAGE.history);
   const c=document.getElementById('chatInner');c.innerHTML='';
   const w=document.createElement('div');w.className='welcome';w.id='welcome';
-  w.innerHTML=`<div class="welcome-logo">⚡</div><div><div class="welcome-title">Halo, ada yang bisa dibantu?</div><div class="welcome-sub">Tanyakan apa saja — saya siap membantu kamu.</div></div><div class="suggestions-grid"><div class="sug-card" onclick="sug('Jelaskan cara kerja machine learning dengan sederhana')"><div class="sug-card-title">🤖 Jelaskan konsep</div><div class="sug-card-sub">Machine learning dengan sederhana</div></div><div class="sug-card" onclick="sug('Bantu saya debug kode Python ini')"><div class="sug-card-title">🐛 Debug kode</div><div class="sug-card-sub">Bantu temukan dan perbaiki error</div></div><div class="sug-card" onclick="sug('Buat ide konten untuk Instagram tentang teknologi')"><div class="sug-card-title">💡 Ide konten</div><div class="sug-card-sub">Konten Instagram tentang teknologi</div></div><div class="sug-card" onclick="sug('Rangkum topik ini untuk saya')"><div class="sug-card-title">📝 Rangkum</div><div class="sug-card-sub">Ringkasan mudah dipahami</div></div></div>`;
-  c.appendChild(w);
+  w.innerHTML=`<div class="welcome-logo"><img data-av alt=""/></div><div><div class="welcome-title">Halo, ada yang bisa dibantu?</div><div class="welcome-sub">Tanyakan apa saja — saya siap membantu kamu.</div></div><div class="suggestions-grid"><div class="sug-card" onclick="sug('Jelaskan cara kerja machine learning dengan sederhana')"><div class="sug-card-title">🤖 Jelaskan konsep</div><div class="sug-card-sub">Machine learning dengan sederhana</div></div><div class="sug-card" onclick="sug('Bantu saya debug kode Python ini')"><div class="sug-card-title">🐛 Debug kode</div><div class="sug-card-sub">Bantu temukan dan perbaiki error</div></div><div class="sug-card" onclick="sug('Buat ide konten untuk Instagram tentang teknologi')"><div class="sug-card-title">💡 Ide konten</div><div class="sug-card-sub">Konten Instagram tentang teknologi</div></div><div class="sug-card" onclick="sug('Rangkum topik ini untuk saya')"><div class="sug-card-title">📝 Rangkum</div><div class="sug-card-sub">Ringkasan mudah dipahami</div></div></div>`;
+  c.appendChild(w);setAvatars(w);
 }
 
 // ===== EXPORT =====
 function exportChat(){
   if(!chatHistory.length){showError('Belum ada chat untuk di-export.');return}
-  let text='=== Riwayat Chat Damz AI ===\n';
+  let text='=== Riwayat Chat Glofira AI ===\n';
   text+='Diekspor: '+new Date().toLocaleString('id-ID')+'\n\n';
   chatHistory.forEach(msg=>{
-    const name=msg.role==='user'?'Kamu':'Damz AI';
+    const name=msg.role==='user'?'Kamu':'Glofira AI';
     const content=typeof msg.content==='string'?msg.content:'[Pesan dengan gambar]';
     text+=`[${name}]\n${content}\n\n`;
   });
   const blob=new Blob([text],{type:'text/plain'});
   const url=URL.createObjectURL(blob);
-  const a=document.createElement('a');a.href=url;a.download='damz-ai-'+Date.now()+'.txt';
+  const a=document.createElement('a');a.href=url;a.download='glofira-ai-'+Date.now()+'.txt';
   document.body.appendChild(a);a.click();document.body.removeChild(a);URL.revokeObjectURL(url);
   closePanel();
 }
@@ -655,10 +698,9 @@ async function send(){
   const firstMsg=typeof chatHistory[0].content==='string'?chatHistory[0].content:'Chat baru';
   document.getElementById('currentChat').textContent='💬 '+firstMsg.substring(0,30)+(firstMsg.length>30?'...':'');
   try{
-    const res=await fetch('/api/chat',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({messages:chatHistory})});
-    const data=await res.json();
-    if(data.error){hideTyping();showError('Error: '+(data.error.message||data.error));chatHistory.pop();saveHistory();return}
-    const reply=data.content?.map(b=>b.text||'').join('')||'Maaf, tidak bisa merespons.';
+    const data=await callChat(chatHistory);
+    if(data.error){hideTyping();showError(data.error);chatHistory.pop();saveHistory();return}
+    const reply=data.text;
     chatHistory.push({role:'assistant',content:reply});
     hideTyping();addMsg('assistant',reply);saveHistory();
     if(isLimitReached())showLimitBanner();
@@ -757,7 +799,134 @@ function startVoiceModal() {
   recognition.start();
 }
 
+// ===== AVATAR & FOTO PROFIL =====
+function setAvatars(root){
+  root.querySelectorAll('[data-av]').forEach(el=>{el.src=AVATAR});
+}
+function makeAiAvatar(){
+  const av=document.createElement('div');av.className='msg-avatar ai-av';
+  const img=document.createElement('img');img.src=AVATAR;img.alt='';av.appendChild(img);
+  return av;
+}
+function getUserPic(){try{return localStorage.getItem(USERPIC_KEY)}catch(e){return null}}
+function applyUserPic(){
+  const url=getUserPic();
+  document.querySelectorAll('.user-av').forEach(el=>{
+    el.innerHTML='';
+    if(url){const i=document.createElement('img');i.src=url;i.alt='';el.appendChild(i)}
+    else{el.textContent='👤'}
+  });
+}
+function handleUserPic(e){
+  const file=e.target.files[0];
+  e.target.value='';
+  if(!file)return;
+  if(!file.type.startsWith('image/')){showError('❌ File harus berupa gambar.');return}
+  const reader=new FileReader();
+  reader.onload=(ev)=>{
+    const img=new Image();
+    img.onload=()=>{
+      const S=128,c=document.createElement('canvas');c.width=S;c.height=S;
+      const m=Math.min(img.width,img.height);
+      c.getContext('2d').drawImage(img,(img.width-m)/2,(img.height-m)/2,m,m,0,0,S,S);
+      try{localStorage.setItem(USERPIC_KEY,c.toDataURL('image/jpeg',0.85))}
+      catch(err){showError('❌ Gagal menyimpan foto profil.');return}
+      applyUserPic();
+    };
+    img.onerror=()=>showError('❌ Gagal membaca gambar.');
+    img.src=ev.target.result;
+  };
+  reader.readAsDataURL(file);
+}
+function removeUserPic(){
+  try{localStorage.removeItem(USERPIC_KEY)}catch(e){}
+  applyUserPic();
+}
+
+// ===== LIVE PREVIEW HTML =====
+function openPreview(code){
+  document.getElementById('previewFrame').srcdoc=code;
+  document.getElementById('previewOverlay').classList.remove('hidden');
+}
+function closePreview(){
+  document.getElementById('previewFrame').srcdoc='';
+  document.getElementById('previewOverlay').classList.add('hidden');
+}
+
+// ===== AKUN & CHAT (server: /api) =====
+const TOKEN_KEY = 'glofira_token';
+const USER_KEY = 'glofira_user';
+let authMode = 'login';
+function getToken(){try{return localStorage.getItem(TOKEN_KEY)||''}catch(e){return ''}}
+function setSession(token,username){try{localStorage.setItem(TOKEN_KEY,token);localStorage.setItem(USER_KEY,username)}catch(e){}}
+function clearSession(){try{localStorage.removeItem(TOKEN_KEY);localStorage.removeItem(USER_KEY)}catch(e){}}
+function showAuth(){document.getElementById('authOverlay').classList.remove('hidden')}
+function hideAuth(username){
+  document.getElementById('authOverlay').classList.add('hidden');
+  document.getElementById('userName').textContent=username;
+}
+function setAuthMode(mode){
+  authMode=mode;
+  document.getElementById('authTabLogin').classList.toggle('on',mode==='login');
+  document.getElementById('authTabReg').classList.toggle('on',mode==='register');
+  document.getElementById('authSubmit').textContent=mode==='login'?'Masuk':'Daftar';
+  document.getElementById('authError').textContent='';
+}
+async function callApi(payload,token){
+  const headers={'Content-Type':'application/json'};
+  if(token)headers.Authorization='Bearer '+token;
+  let res;
+  try{res=await fetch('/api',{method:'POST',headers,body:JSON.stringify(payload)})}
+  catch(e){return{ok:false,status:0,data:{error:{message:'❌ Gagal terhubung ke server.'}}}}
+  const data=await res.json().catch(()=>({}));
+  return{ok:res.ok,status:res.status,data};
+}
+async function submitAuth(){
+  const username=document.getElementById('authUser').value.trim().toLowerCase();
+  const password=document.getElementById('authPass').value;
+  const err=document.getElementById('authError');
+  const btn=document.getElementById('authSubmit');
+  err.textContent='';
+  if(!username||!password){err.textContent='Username dan password wajib diisi.';return}
+  btn.disabled=true;
+  const r=await callApi({action:authMode,username,password});
+  btn.disabled=false;
+  if(!r.ok){err.textContent=r.data.error?.message||'Gagal, coba lagi.';return}
+  setSession(r.data.token,r.data.username);
+  document.getElementById('authPass').value='';
+  hideAuth(r.data.username);
+}
+async function initAuth(){
+  const token=getToken();
+  if(token){
+    const r=await callApi({action:'me'},token);
+    if(r.ok){setSession(token,r.data.username);hideAuth(r.data.username);return}
+    if(r.status===401)clearSession();
+  }
+  showAuth();
+}
+async function logout(){
+  const token=getToken();
+  if(token)await callApi({action:'logout'},token);
+  clearSession();
+  closePanel();
+  newChat();
+  updateCounter();
+  showAuth();
+}
+async function callChat(history){
+  const token=getToken();
+  if(!token){showAuth();return{error:'Silakan masuk dulu.'}}
+  const r=await callApi({action:'chat',messages:history},token);
+  if(r.status===401){clearSession();showAuth();return{error:'Sesi habis. Silakan masuk lagi.'}}
+  if(!r.ok||r.data.error)return{error:r.data.error?.message||('Error ('+r.status+')')};
+  const text=(r.data.content||[]).map(b=>b.text||'').join('').trim();
+  return{text:text||'Maaf, tidak bisa merespons.'};
+}
+
 // ===== INIT =====
+setAvatars(document);applyUserPic();
+initAuth();
 applyTheme(localStorage.getItem(STORAGE.theme)||'dark');
 loadHistory();
 updateCounter();
