@@ -1,6 +1,6 @@
 // Glofira AI — Netlify Function: /api
 // Aksi (POST JSON): register, login, me, logout, chat
-// Environment variable di Netlify: API_KEY = API key Gemini (AIza...)
+// Environment variable di Netlify: API_KEY = API key xAI Grok (xai-...)
 
 const crypto = require('crypto');
 const { getStore } = require('@netlify/blobs');
@@ -10,7 +10,7 @@ const CORS = {
   'Access-Control-Allow-Headers': 'Content-Type, Authorization',
   'Access-Control-Allow-Methods': 'POST, OPTIONS'
 };
-const GEMINI_MODEL = process.env.GEMINI_MODEL || 'gemini-2.5-flash';
+const GROK_MODEL = process.env.GROK_MODEL || 'grok-4.7';
 const SESSION_DAYS = 30;
 const MAX_HISTORY = 30;
 const USERNAME_RE = /^[a-z0-9_]{3,20}$/;
@@ -84,42 +84,50 @@ async function login(store, body) {
   return reply(200, { token: await createSession(store, username), username });
 }
 
-function toGeminiContents(messages) {
-  const contents = [];
+function toGrokMessages(messages) {
+  const out = [];
   for (const m of messages.slice(-MAX_HISTORY)) {
     if (!m || (m.role !== 'user' && m.role !== 'assistant') || m.content == null) continue;
-    const parts = [];
+    let content;
     if (typeof m.content === 'string') {
-      if (m.content.trim()) parts.push({ text: m.content });
+      if (!m.content.trim()) continue;
+      content = m.content;
     } else if (Array.isArray(m.content)) {
+      const parts = [];
       for (const b of m.content) {
-        if (b.type === 'text' && b.text && b.text.trim()) parts.push({ text: b.text });
-        if (b.type === 'image' && b.data) parts.push({ inlineData: { mimeType: b.mime_type || 'image/jpeg', data: b.data } });
+        if (b.type === 'text' && b.text && b.text.trim()) parts.push({ type: 'text', text: b.text });
+        if (b.type === 'image' && b.data) {
+          parts.push({ type: 'image_url', image_url: { url: `data:${b.mime_type || 'image/jpeg'};base64,${b.data}` } });
+        }
       }
+      if (!parts.length) continue;
+      content = parts;
+    } else {
+      continue;
     }
-    if (parts.length) contents.push({ role: m.role === 'assistant' ? 'model' : 'user', parts });
+    out.push({ role: m.role, content });
   }
-  while (contents.length && contents[0].role !== 'user') contents.shift();
-  return contents;
+  return out;
 }
 
-async function callGemini(key, contents) {
-  const res = await fetch(`https://generativelanguage.googleapis.com/v1beta/models/${GEMINI_MODEL}:generateContent`, {
+async function callGrok(key, messages) {
+  const res = await fetch('https://api.x.ai/v1/chat/completions', {
     method: 'POST',
-    headers: { 'Content-Type': 'application/json', 'x-goog-api-key': key },
+    headers: { 'Content-Type': 'application/json', Authorization: 'Bearer ' + key },
     body: JSON.stringify({
-      systemInstruction: { parts: [{ text: SYSTEM_PROMPT }] },
-      contents,
-      generationConfig: { temperature: 0.7, maxOutputTokens: 8192 }
+      model: GROK_MODEL,
+      messages: [{ role: 'system', content: SYSTEM_PROMPT }, ...messages],
+      max_tokens: 4096,
+      temperature: 0.7
     })
   });
   const data = await res.json().catch(() => ({}));
   if (!res.ok) {
-    if (res.status === 429) return fail(429, 'Batas pemakaian API Gemini habis. Coba lagi beberapa menit lagi.');
-    return fail(502, data.error?.message || `Gemini error (${res.status})`);
+    if (res.status === 429) return fail(429, 'Batas pemakaian API Grok habis. Coba lagi nanti atau cek saldo di console.x.ai.');
+    if (res.status === 401 || res.status === 403) return fail(502, 'API key Grok tidak valid. Cek Environment variables → API_KEY di Netlify.');
+    return fail(502, String(data.error?.message || `Grok error (${res.status})`));
   }
-  const cand = data.candidates?.[0];
-  const text = (cand?.content?.parts || []).filter(p => p.text && !p.thought).map(p => p.text).join('').trim();
+  const text = String(data.choices?.[0]?.message?.content || '').trim();
   if (!text) return fail(502, 'Maaf, AI tidak memberi jawaban. Coba ubah pertanyaanmu.');
   return reply(200, { content: [{ text }] });
 }
@@ -127,11 +135,11 @@ async function callGemini(key, contents) {
 async function chat(store, event, body) {
   const sess = await getSession(store, bearer(event));
   if (!sess) return fail(401, 'Sesi habis. Silakan masuk lagi.');
-  const key = process.env.API_KEY || process.env.GEMINI_API_KEY;
-  if (!key) return fail(500, 'API key Gemini belum diset di Netlify (Environment variables → API_KEY).');
-  const contents = toGeminiContents(Array.isArray(body.messages) ? body.messages : []);
-  if (!contents.length) return fail(400, 'Pesan kosong.');
-  return callGemini(key, contents);
+  const key = process.env.API_KEY || process.env.XAI_API_KEY;
+  if (!key) return fail(500, 'API key Grok belum diset di Netlify (Environment variables → API_KEY).');
+  const msgs = toGrokMessages(Array.isArray(body.messages) ? body.messages : []);
+  if (!msgs.length) return fail(400, 'Pesan kosong.');
+  return callGrok(key, msgs);
 }
 
 exports.handler = async function (event) {
